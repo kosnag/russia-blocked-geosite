@@ -1,7 +1,64 @@
-# Mihomo (Clash.Meta) ruleset, аналог профиля HAPP/INCY:
-#   реклама -> REJECT, РФ-сервисы и приватное -> DIRECT, всё остальное -> PROXY
-# Вставь rule-providers в config.yaml, rules — в начало секции rules.
+# Mihomo (Clash.Meta) routing snippet для клиентов TUN/NETWORK:
+#   реклама -> REJECT, РФ-сервисы, приватное и RU-IP -> DIRECT, всё остальное -> PROXY
+# Содержит dns (fake-ip), sniffer, rule-providers и rules.
 # PROXY замени на имя своей прокси-группы. Списки geosite — MetaCubeX meta-rules-dat (mrs).
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "+.lan"
+    - "+.local"
+    - "+.localhost"
+    - "*.lan"
+    - "*.local"
+    - "captive.apple.com"
+    - "connectivitycheck.gstatic.com"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "dns.msftnsci.com"
+    - "time.windows.com"
+    - "time.apple.com"
+    - "+.ntp.org"
+    - "+.stun.*.*"
+    - "+.stun.*.*.*"
+    - "*.stun.playstation.net"
+  default-nameserver:
+    - 77.88.8.8
+    - 1.1.1.1
+  proxy-server-nameserver:
+    - 77.88.8.8
+    - 1.1.1.1
+  direct-nameserver:
+    - 77.88.8.8
+    - 1.1.1.1
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+  cache-algorithm: arc
+  use-hosts: true
+  use-system-hosts: true
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports:
+        - 80
+        - 8080-8880
+    TLS:
+      ports:
+        - 443
+        - 8443
+    QUIC:
+      ports:
+        - 443
+        - 8443
 
 rule-providers:
   ads:
@@ -249,12 +306,12 @@ rule-providers:
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"
     path: ./ruleset/d-private.mrs
     interval: 86400
-  d-ru-available-only-inside:
+  direct-ips:
     type: http
-    behavior: domain
+    behavior: ipcidr
     format: mrs
-    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/ru-available-only-inside.mrs"
-    path: ./ruleset/d-ru-available-only-inside.mrs
+    url: "https://raw.githubusercontent.com/hydraponique/roscomvpn-geoip/release/mihomo/direct.mrs"
+    path: ./ruleset/direct-ips.mrs
     interval: 86400
   d-magnit:
     type: http
@@ -304,6 +361,6 @@ rules:
   - RULE-SET,d-wildberries,DIRECT
   - RULE-SET,d-yandex,DIRECT
   - RULE-SET,d-private,DIRECT
-  - RULE-SET,d-ru-available-only-inside,DIRECT
+  - RULE-SET,direct-ips,DIRECT,no-resolve
   - RULE-SET,d-magnit,DIRECT
   - MATCH,PROXY
